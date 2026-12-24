@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Split bill</title>
+<meta name="description" content="Split bills between two people and see who pays whom.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffd23f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#453700" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Split bill">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+/* Two people, two colours: Jason blue, Stephanie pink. The striped part is the money that has to move. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15130c);--ink:light-dark(#17140a,#fbf4dc);--soft:light-dark(#655f4e,#b9b093);--line:light-dark(#e6e1d2,#38331f);--field:light-dark(#fff,#211d11);--sun:light-dark(#ffd23f,#453700);--j:#2347f5;--s:#ff86b4;--btn:light-dark(#17140a,#ffd23f);--btnink:light-dark(#fff,#17140a);--bad:light-dark(#b3201a,#ff9d92)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;padding-bottom:104px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:12px;padding:0 18px;font-weight:600;background:none;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.main{background:var(--btn);color:var(--btnink)}
+.line{box-shadow:inset 0 0 0 2px var(--ink)}
+.wrap{max-width:920px;margin-inline:auto;padding-inline:max(20px,env(safe-area-inset-left,0px))}
+h2{font-size:22px;font-weight:800;line-height:1.1;margin:0}
+.dot{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;font-weight:800;font-size:17px}
+.jason{background:var(--j);color:#fff}.stephanie{background:var(--s);color:#17140a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--sun);padding-top:env(safe-area-inset-top,0px)}
+.bar0{display:flex;justify-content:space-between;align-items:center;padding-top:10px;font-weight:800}
+.bar0 button{padding-inline:12px;margin-right:-12px}
+.say{padding-block:clamp(14px,4vw,34px) 22px}
+h1{margin:0;font-weight:800;font-size:clamp(25px,6vw,38px);line-height:1.1}
+#sum{display:block;font-weight:900;font-size:clamp(68px,21vw,136px);line-height:.98;letter-spacing:-.035em;margin:4px 0 0 -.04em;overflow-wrap:anywhere}
+#sum.long{font-size:clamp(44px,12vw,96px)}
+#sub{margin:8px 0 18px;max-width:46ch}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.cap{display:flex;justify-content:space-between;gap:16px;padding-block:8px;line-height:1.25}
+.cap div:last-child{text-align:right}
+.cap b{display:block;font-weight:800;font-size:20px}
+.pic{position:relative;height:clamp(92px,20vw,150px);background:var(--s);overflow:hidden}
+.pic i{position:absolute;inset-block:0;transition:left .35s,width .35s}
+#pj{left:0;background:var(--j)}
+#gap{display:grid;place-items:center}
+#gap b{font-style:normal;font-weight:800;font-size:18px;background:#17140a;color:#fff;border-radius:8px;padding:3px 9px}
+#mark{width:4px;margin-left:-2px;background:#17140a}
+.under{padding-bottom:18px}
+.under b{font-size:16px;font-weight:600}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="bar0"><span>Split bill</span><button id="cur" type="button">Settings</button></div>
+    <div class="say" aria-live="polite">
+      <h1 id="who">Loading your bills</h1>
+      <strong id="sum">&nbsp;</strong>
+      <p id="sub">One moment.</p>
+      <div class="acts"><button id="settle" class="main" type="button" disabled>Settle up</button><button id="copy" class="line" type="button" disabled>Copy summary</button></div>
+    </div>
+  </div>
+  <div id="picture" hidden>
+    <div class="wrap cap"><div>Jason paid<b id="cj"></b></div><div>Stephanie paid<b id="cs"></b></div></div>
+    <div class="pic" id="pic" role="img"><i id="pj"></i><i id="gap"><b id="gapt"></b></i><i id="mark"></i></div>
+    <div class="wrap cap under"><div>Jason’s share<b id="hj"></b></div><div>Stephanie’s share<b id="hs"></b></div></div>
+  </div>
+</header>
+
+<style>
+main{display:grid;gap:36px;padding-block:28px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
+.head span{color:var(--soft)}
+ul{list-style:none;margin:0;padding:0}
+li+li{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:13px 0;text-align:left;font-weight:400;border-radius:0}
+.row b{display:block;font-weight:600;font-size:17px;overflow-wrap:anywhere}
+.row small{display:block;font-size:14px;color:var(--soft)}
+.row span:last-child{text-align:right}
+button.row:hover b{text-decoration:underline;text-underline-offset:3px}
+#hint{background:var(--sun);border-radius:16px;padding:16px 18px}#hint h2{font-size:18px}#hint p{margin:6px 0 0}
+.none{color:var(--soft);margin:6px 0;max-width:44ch}
+summary{cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;min-height:60px;padding-block:8px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary b{display:block;font-weight:600}
+summary small{color:var(--soft);font-size:14px}
+summary>strong{font-size:17px}
+details[open]{padding-bottom:14px}
+details ul{padding-left:14px;border-left:2px solid var(--line);margin-bottom:10px}
+.add{position:fixed;inset:auto 0 0;padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 35%);pointer-events:none;z-index:2}
+.add button{pointer-events:auto;display:block;width:100%;max-width:440px;margin:auto;min-height:56px;font-size:18px;border-radius:16px}
+</style>
+<main class="wrap">
+  <section id="hint" hidden><h2>Put it on your home screen first</h2><p id="hintt"></p></section>
+  <section>
+    <div class="head"><h2>Open bills</h2><span id="tot"></span></div>
+    <ul id="open"></ul>
+    <p class="none" id="noopen" hidden></p>
+  </section>
+  <section id="past" hidden>
+    <div class="head"><h2>Settled</h2></div>
+    <ul id="done"></ul>
+  </section>
+</main>
+<div class="add"><button id="add" class="main" type="button" disabled>Add a bill</button></div>
+
+<style>
+dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:100%;max-width:480px;border-radius:22px;max-height:94dvh;overflow:auto}
+dialog::backdrop{background:#17140a99}
+@media(max-width:600px){dialog{margin:auto 0 0;max-width:none;border-radius:22px 22px 0 0}}
+form{display:grid;gap:18px;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px))}
+.fh{display:flex;justify-content:space-between;align-items:center}
+.fh button{margin-right:-14px;padding-inline:14px}
+label,legend{font-weight:600;padding:0}
+form p{margin:0}
+.in{display:block;width:100%;min-height:50px;margin-top:6px;padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:var(--field);font-weight:400;font-size:17px;appearance:none}
+.in:focus{border-color:var(--ink);outline:0}
+#amount{font-size:44px;font-weight:900;letter-spacing:-.02em;line-height:1.1;padding-block:8px}
+fieldset{border:0;margin:0;padding:0}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.seg label{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:4px 8px;text-align:center;border-radius:12px;box-shadow:inset 0 0 0 2px var(--line);line-height:1.15;cursor:pointer}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.seg label:has(:checked){background:var(--btn);color:var(--btnink);box-shadow:none}
+.seg label.jason:not(:has(:checked)),.seg label.stephanie:not(:has(:checked)){background:none;color:var(--ink)}
+.seg label.jason:has(:checked){background:var(--j);color:#fff}
+.seg label.stephanie:has(:checked){background:var(--s);color:#17140a}
+.seg label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#means{background:var(--sun);border-radius:12px;padding:12px 14px;font-weight:600}
+#err,#serr{color:var(--bad);font-weight:600}
+#form .end{position:sticky;bottom:0;background:var(--bg);margin:-8px -20px calc(-20px - env(safe-area-inset-bottom,0px));padding:10px 20px calc(16px + env(safe-area-inset-bottom,0px))}
+.end{display:flex;gap:10px}.end .main{flex:1;min-height:54px;font-size:17px}
+#del{color:var(--bad)}
+.bak{display:grid;gap:14px;border-top:1px solid var(--line);padding-top:20px}.bak h2{font-size:18px}#berr{color:var(--bad);font-weight:600}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:6px;background:#17140a;color:#fff;box-shadow:0 0 0 1px #ffffff2e;border-radius:14px;padding:4px 8px 4px 16px;min-height:52px;z-index:9}
+#toast button{color:#ffd23f}
+</style>
+<dialog id="dlg" aria-labelledby="ft">
+  <form id="form" novalidate autocomplete="off">
+    <div class="fh"><h2 id="ft">Add a bill</h2><button type="button" data-close>Cancel</button></div>
+    <label for="amount">Amount<input class="in" id="amount" inputmode="decimal" placeholder="0.00" maxlength="13"></label>
+    <label for="what">What was it for?<input class="in" id="what" maxlength="60" placeholder="Dinner, groceries, taxi"></label>
+    <fieldset><legend>Who paid?</legend><div class="seg">
+      <label class="jason"><input type="radio" name="payer" id="p-j" value="j">Jason</label>
+      <label class="stephanie"><input type="radio" name="payer" id="p-s" value="s">Stephanie</label>
+    </div></fieldset>
+    <fieldset><legend>Who is it for?</legend><div class="seg">
+      <label><input type="radio" name="split" id="s-half" value="half">Half each</label>
+      <label><input type="radio" name="split" id="s-custom" value="custom">Custom amounts</label>
+      <label><input type="radio" name="split" id="s-j" value="j">Only Jason</label>
+      <label><input type="radio" name="split" id="s-s" value="s">Only Stephanie</label>
+    </div></fieldset>
+    <div class="two" id="custom" hidden>
+      <label for="shj">Jason’s share<input class="in" id="shj" inputmode="decimal" placeholder="0.00" maxlength="13"></label>
+      <label for="shs">Stephanie’s share<input class="in" id="shs" inputmode="decimal" placeholder="0.00" maxlength="13"></label>
+    </div>
+    <label for="date">Date<input class="in" id="date" type="date"></label>
+    <p id="means" aria-live="polite"></p>
+    <p id="err" role="alert" hidden></p>
+    <div class="end"><button type="button" id="del" hidden>Delete</button><button class="main" id="save">Save bill</button></div>
+  </form>
+</dialog>
+
+<dialog id="sdlg" aria-labelledby="st">
+  <form id="sform">
+    <h2 id="st"></h2>
+    <p id="sx"></p>
+    <p id="serr" role="alert" hidden></p>
+    <div class="end"><button type="button" class="line" data-close>Not yet</button><button class="main" id="syes">Yes, it’s paid</button></div>
+  </form>
+</dialog>
+
+<dialog id="cdlg" aria-labelledby="ct">
+  <form id="cform" autocomplete="off">
+    <div class="fh"><h2 id="ct">Settings</h2><button type="button" data-close>Cancel</button></div>
+    <label for="sym">Currency symbol<input class="in" id="sym" maxlength="4" placeholder="RM, $, €"></label>
+    <p>Leave it empty to show plain numbers. This changes the label only and doesn’t convert anything.</p>
+    <button class="main">Save</button>
+    <div class="bak"><h2>Backup</h2><p>Your bills are kept on this phone only. Copy a backup and paste it somewhere safe, or paste one here to bring bills back.</p>
+    <button type="button" class="line" id="bcopy">Copy backup</button>
+    <label for="btext">Paste a backup<textarea class="in" id="btext" rows="2" spellcheck="false"></textarea></label>
+    <p id="berr" role="alert" hidden></p>
+    <button type="button" class="line" id="bload">Restore bills</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden><span id="tt"></span><button type="button" id="tb"></button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), N={j:'Jason',s:'Stephanie'}, C={j:'jason',s:'stephanie'};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db=null, bills=null, rounds=null, fresh={b:false,r:false}, symbol='', editing=null, saving=false, toastT, late;
+
+/* ---- money: everything is kept in whole cents ---- */
+const plain=c=>(c/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt=c=>(symbol?symbol+(/[a-z]$/i.test(symbol)?' ':''):'')+plain(c);
+const parse=t=>{t=String(t).trim().replace(/\s/g,'');
+  if(/^\d+,\d{1,2}$/.test(t))t=t.replace(',','.');
+  t=t.replace(/,/g,'');
+  return /^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(t)?Math.round(parseFloat(t)*100):NaN};
+// Jason's part of a bill. An odd cent on a half split stays with whoever paid.
+const jasonShare=(amt,payer,split,own)=>split==='j'?amt:split==='s'?0:split==='custom'?own:payer==='j'?Math.ceil(amt/2):Math.floor(amt/2);
+const tally=list=>{const t={j:0,s:0,hj:0,hs:0};
+  for(const b of list){t[b.payer]+=b.amount;t.hj+=b.shareJ;t.hs+=b.amount-b.shareJ}
+  t.all=t.j+t.s;t.net=t.j-t.hj;t.owe=Math.abs(t.net);t.from=t.net>0?'s':'j';t.to=t.net>0?'j':'s';return t};
+
+/* ---- dates ---- */
+const today=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')};
+const day=s=>{const [y,m,d]=String(s).split('-').map(Number);if(!y||!m||!d)return '';
+  return new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'short',...(y!==new Date().getFullYear()&&{year:'numeric'})})};
+
+const clean=(id,d)=>{const amount=Math.round(+d.amount),shareJ=Math.round(+d.shareJ);
+  if(!(amount>0)||!(shareJ>=0&&shareJ<=amount)||!N[d.payer])return null;
+  return {id,amount,shareJ,payer:d.payer,split:['half','j','s','custom'].includes(d.split)?d.split:'custom',what:String(d.what||''),date:String(d.date||''),at:+d.at||0}};
+const closed=()=>new Set((rounds||[]).flatMap(r=>r.bills));
+const openBills=()=>{const c=closed();return (bills||[]).filter(b=>!c.has(b.id))};
+const byDate=(a,b)=>b.date.localeCompare(a.date)||b.at-a.at;
+
+/* ---- drawing ---- */
+const how=b=>b.split==='half'?'half each':b.split==='custom'?'custom split':'only for '+N[b.split];
+const owes=b=>{const v=b.payer==='j'?b.amount-b.shareJ:b.shareJ;return v?N[b.payer==='j'?'s':'j']+' owes '+fmt(v):'Nothing owed'};
+const cap=t=>t[0].toUpperCase()+t.slice(1);
+const inner=b=>`<span class="dot ${C[b.payer]}" aria-hidden="true">${N[b.payer][0]}</span><span><b>${esc(b.what||'Bill')}</b><small>${N[b.payer]} paid<br>${cap(how(b))}, ${esc(day(b.date))}</small></span><span><b>${esc(fmt(b.amount))}</b><small>${esc(owes(b))}</small></span>`;
+
+function draw(){
+  if(!bills||!rounds)return;
+  clearTimeout(late);
+  const list=openBills().sort(byDate),t=tally(list),n=list.length,count=n+(n===1?' bill':' bills');
+  $('add').disabled=false;
+  $('settle').disabled=!n||!fresh.b||!fresh.r;$('copy').disabled=!n;
+  $('who').textContent=t.net?`${N[t.from]} pays ${N[t.to]}`:'All square';
+  const big=t.net?fmt(t.owe):fmt(0);$('sum').textContent=big;$('sum').classList.toggle('long',big.length>7);
+  $('sub').textContent=!n?'No open bills. Add one and you’ll see who pays whom.':t.net?`That evens out ${count}, ${fmt(t.all)} in total.`:`${count}, ${fmt(t.all)} in total, and nobody owes anything.`;
+  $('picture').hidden=!n;
+  if(n){
+    const p=t.j/t.all*100,h=t.hj/t.all*100,lo=Math.min(p,h),w=Math.abs(p-h);
+    $('cj').textContent=fmt(t.j);$('cs').textContent=fmt(t.s);$('hj').textContent=fmt(t.hj);$('hs').textContent=fmt(t.hs);
+    $('pj').style.width=p+'%';$('mark').style.left=h+'%';
+    const g=$('gap');g.style.left=lo+'%';g.style.width=w+'%';
+    g.style.background=`repeating-linear-gradient(135deg,var(--${t.from}) 0 9px,var(--${t.to}) 9px 18px)`;
+    $('gapt').textContent=fmt(t.owe);$('gapt').hidden=w<9+fmt(t.owe).length*2.2;
+    $('pic').setAttribute('aria-label',`Jason paid ${fmt(t.j)} and his share is ${fmt(t.hj)}. Stephanie paid ${fmt(t.s)} and her share is ${fmt(t.hs)}.`);
+  }
+  const f=document.activeElement?.id, open=new Set([...document.querySelectorAll('#done details[open]')].map(d=>d.id));
+  $('tot').textContent=n?fmt(t.all):'';
+  $('open').innerHTML=list.map(b=>`<li><button type="button" class="row" id="b-${esc(b.id)}" data-bill="${esc(b.id)}" aria-label="Edit ${esc(b.what||'bill')}, ${esc(fmt(b.amount))}">${inner(b)}</button></li>`).join('');
+  $('noopen').hidden=!!n;$('noopen').textContent=rounds.length?'Everything is settled. New bills start a fresh count.':'Bills you add show up here. Tap one to change or delete it.';
+  $('past').hidden=!rounds.length;
+  $('done').innerHTML=[...rounds].sort((a,b)=>b.at-a.at).map(r=>{const bs=bills.filter(b=>r.bills.includes(b.id)).sort(byDate);
+    return `<li><details id="r-${esc(r.id)}"${open.has('r-'+r.id)?' open':''}><summary><span><b>${r.amount?`${N[r.from]} paid ${N[r.to]}`:'All square'}</b><small>${esc(day(r.date))}, ${bs.length} ${bs.length===1?'bill':'bills'}. Tap to see</small></span><strong>${esc(fmt(r.amount))}</strong></summary><ul>${bs.map(b=>`<li><div class="row">${inner(b)}</div></li>`).join('')}</ul><button type="button" class="line" data-reopen="${esc(r.id)}">Reopen these bills</button></details></li>`}).join('');
+  if(f&&document.activeElement===document.body)$(f)?.focus({preventScroll:true});
+}
+function stuck(title,msg){$('who').textContent=title;$('sum').innerHTML='&nbsp;';$('sub').textContent=msg}
+function toast(msg,label,fn){clearTimeout(toastT);$('tt').textContent=msg;$('tb').hidden=!label;$('tb').textContent=label||'';$('tb').onclick=()=>{$('toast').hidden=true;fn?.()};$('toast').hidden=false;toastT=setTimeout(()=>$('toast').hidden=true,7000)}
+const why=e=>'That didn’t save. This phone’s storage is full or blocked.';
+
+/* ---- bill form ---- */
+const pick=n=>document.querySelector(`[name=${n}]:checked`)?.value;
+const choose=(n,v)=>{const e=document.querySelector(`[name=${n}][value="${v}"]`);if(e)e.checked=true};
+const F=['amount','what','shj','shs','date'];
+const readForm=()=>({...Object.fromEntries(F.map(i=>[i,$(i).value])),payer:pick('payer'),split:pick('split'),id:editing});
+function openForm(b,raw){
+  editing=raw?raw.id:b?.id||null;
+  let last='j';try{last=localStorage.getItem('split-payer')||'j'}catch{}
+  const v=raw||(b?{amount:plain(b.amount).replace(/,/g,''),what:b.what,payer:b.payer,split:b.split,date:b.date,shj:plain(b.shareJ).replace(/,/g,''),shs:plain(b.amount-b.shareJ).replace(/,/g,'')}:{payer:last,split:'half',date:today()});
+  F.forEach(i=>$(i).value=v[i]||'');choose('payer',v.payer||'j');choose('split',v.split||'half');
+  $('ft').textContent=editing?'Edit bill':'Add a bill';$('save').textContent=editing?'Save changes':'Save bill';$('del').hidden=!editing;$('err').hidden=true;
+  explain();if(!$('dlg').open)$('dlg').showModal();
+  if(!editing)$('amount').focus();
+}
+function explain(){
+  const amt=parse($('amount').value),split=pick('split'),payer=pick('payer');
+  $('custom').hidden=split!=='custom';
+  const own=parse($('shj').value),sj=jasonShare(amt,payer,split,own);
+  $('means').textContent=!(amt>0)?'Enter the amount to see who owes what.':!(sj>=0&&sj<=amt)?'Enter each person’s share.':(()=>{const o=payer==='j'?amt-sj:sj;return o?`${N[payer==='j'?'s':'j']} owes ${N[payer]} ${fmt(o)} for this bill.`:'Nobody owes anything for this bill.'})();
+}
+function fill(from,to){const a=parse($('amount').value),v=parse($(from).value);if(a>0&&v>=0&&v<=a)$(to).value=((a-v)/100).toFixed(2)}
+$('form').addEventListener('input',e=>{const i=e.target.id;
+  if(i==='shj'||i==='amount'&&$('shj').value)fill('shj','shs');
+  if(i==='shs')fill('shs','shj');
+  if(i==='s-custom'&&!$('shj').value){const a=parse($('amount').value);if(a>0){$('shj').value=(Math.ceil(a/2)/100).toFixed(2);fill('shj','shs')}}
+  $('err').hidden=true;explain()});
+const fail=(m,i)=>{$('err').textContent=m;$('err').hidden=false;$(i)?.focus()};
+$('form').addEventListener('submit',async e=>{e.preventDefault();if(saving)return;
+  const amount=parse($('amount').value),payer=pick('payer'),split=pick('split');
+  if(!(amount>0))return fail('Enter an amount above zero, such as 18.90.','amount');
+  if(amount>99999999999)return fail('That amount is too large.','amount');
+  const sj=parse($('shj').value),ss=parse($('shs').value);
+  if(split==='custom'&&sj+ss!==amount)return fail(`The two shares need to add up to ${fmt(amount)}.`,'shj');
+  if(!db)return fail('Bills can’t be saved right now.');
+  if(editing&&closed().has(editing))return fail('This bill has just been settled. Reopen it first to change it.');
+  const old=bills?.find(b=>b.id===editing);
+  const data={amount,payer,split,shareJ:jasonShare(amount,payer,split,sj),what:$('what').value.trim(),date:$('date').value||today(),at:old?.at||Date.now()};
+  saving=true;$('save').disabled=true;
+  try{const c=db.collection('bills');await (editing?c.doc(editing):c.doc()).set(data);
+    try{localStorage.setItem('split-payer',payer)}catch{}
+    $('dlg').close();toast(old?'Bill updated':'Bill added');
+  }catch(x){fail(why(x))}
+  saving=false;$('save').disabled=false});
+$('del').onclick=async()=>{const b=bills?.find(x=>x.id===editing);if(!b||saving)return;
+  if(closed().has(b.id))return fail('This bill has just been settled. Reopen it first to change it.');
+  saving=true;
+  try{const ref=db.doc('bills/'+b.id),{id,...data}=b;await ref.delete();$('dlg').close();toast('Bill deleted','Undo',()=>ref.set(data).catch(x=>toast(why(x))))}catch(x){fail(why(x))}
+  saving=false};
+
+/* ---- settle up ---- */
+let pending=null;
+$('settle').onclick=()=>{const list=openBills(),t=tally(list);if(!list.length)return;
+  pending={ids:list.map(b=>b.id).sort(),t};
+  $('st').textContent=t.net?`Has ${N[t.from]} paid ${N[t.to]} ${fmt(t.owe)}?`:'Clear these bills?';
+  $('syes').textContent=t.net?'Yes, it’s paid':'Clear them';
+  $('sx').textContent=`This moves ${list.length===1?'the open bill':'all '+list.length+' open bills'} to Settled and starts again from zero. No money is sent from here.`;
+  $('serr').hidden=true;$('sdlg').showModal()};
+$('sform').addEventListener('submit',async e=>{e.preventDefault();if(saving||!pending)return;
+  const now=openBills(),t=tally(now),same=now.map(b=>b.id).sort().join()===pending.ids.join()&&t.net===pending.t.net;
+  if(!same){$('sdlg').close();toast('The bills just changed. Check the new amount.');return}
+  saving=true;$('syes').disabled=true;
+  // The id comes from the bills themselves, so two phones settling at once write one record.
+  const ref=db.doc('rounds/r-'+pending.ids[0]);
+  try{await ref.set({from:t.from,to:t.to,amount:t.owe,bills:pending.ids,date:today(),at:Date.now()});$('sdlg').close();
+    toast('Settled','Undo',()=>ref.delete().catch(x=>toast(why(x))))}
+  catch(x){$('serr').textContent=why(x);$('serr').hidden=false}
+  saving=false;$('syes').disabled=false});
+
+/* ---- the rest ---- */
+$('copy').onclick=async()=>{const l=openBills().sort(byDate),t=tally(l);
+  const s=[t.net?`${N[t.from]} pays ${N[t.to]} ${fmt(t.owe)}`:'All square, nobody owes anything','',...l.map(b=>`${b.what||'Bill'}, ${day(b.date)}: ${fmt(b.amount)} paid by ${N[b.payer]} (${how(b)})`),`Total: ${fmt(t.all)}`].join('\n');
+  try{await navigator.clipboard.writeText(s);toast('Summary copied')}catch{toast('Copying is blocked here')}};
+$('add').onclick=()=>openForm();
+$('open').addEventListener('click',e=>{const b=bills.find(x=>x.id===e.target.closest('[data-bill]')?.dataset.bill);if(b)openForm(b)});
+$('done').addEventListener('click',async e=>{const id=e.target.closest('[data-reopen]')?.dataset.reopen,r=rounds.find(x=>x.id===id);if(!r)return;
+  const ref=db.doc('rounds/'+id),{id:_,...data}=r;
+  try{await ref.delete();toast('Bills reopened','Undo',()=>ref.set(data).catch(x=>toast(why(x))))}catch(x){toast(why(x))}});
+$('cur').onclick=()=>{$('sym').value=symbol;$('cdlg').showModal()};
+$('cform').addEventListener('submit',async e=>{e.preventDefault();if(!db)return toast('Can’t save right now');
+  try{await db.doc('settings/main').set({symbol:$('sym').value.trim()});$('cdlg').close()}catch(x){$('cdlg').close();toast(why(x))}});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('pointerdown',e=>{if(e.target===d&&d.id!=='dlg')d.close()}));
+
+/* ---- storage: one JSON object in this browser ---- */
+function localDb(){
+  const K='split-bill',subs=[];let S;
+  const read=()=>{const d=JSON.parse(localStorage.getItem(K)||'{}');return {bills:{...d.bills},rounds:{...d.rounds},settings:{...d.settings}}};
+  try{S=read();localStorage.setItem(K+'-ok','1')}catch{return null}
+  navigator.storage?.persist?.().catch(()=>{});
+  const tell=()=>subs.forEach(f=>f()),put=n=>{localStorage.setItem(K,JSON.stringify(n));S=n;tell()};
+  addEventListener('storage',e=>{if(e.key===K){try{S=read();tell()}catch{}}});
+  const metadata={fromCache:false},snap=(c,i)=>({id:i,data:()=>S[c][i],metadata}),listen=f=>{subs.push(f);queueMicrotask(f)};
+  // Read again before each write, so a second open tab isn't overwritten.
+  const doc=(c,i)=>({set:async d=>{const n=read();n[c][i]=d;put(n)},delete:async()=>{const n=read();delete n[c][i];put(n)},onSnapshot:f=>listen(()=>f(snap(c,i)))});
+  const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  return {doc:p=>doc(...p.split('/')),collection:c=>({doc:i=>doc(c,i||id()),onSnapshot:f=>listen(()=>{const k=Object.keys(S[c]);f({docs:k.map(i=>snap(c,i)),empty:!k.length,metadata})})}),
+    dump:()=>S,load:d=>{const n=read();for(const c of ['bills','rounds','settings'])Object.assign(n[c],d[c]);put(n)}};
+}
+
+async function start(kept){
+  if(kept?.form)openForm(null,kept.form);
+  late=setTimeout(()=>stuck('Can’t reach your bills yet','Still trying. Check your connection.'),10000);
+  db=localDb()
+  if(!db){clearTimeout(late);stuck('Bills can’t be saved here','This browser is blocking storage. Turn off private browsing and reopen the page.');return}
+  const lost=()=>{clearTimeout(late);db=null;['add','settle'].forEach(i=>$(i).disabled=true);toast('Lost the connection. Reopen the page to carry on.')};
+  db.collection('bills').onSnapshot(s=>{fresh.b=!s.metadata.fromCache;if(!fresh.b&&s.empty&&!bills)return;bills=s.docs.map(d=>clean(d.id,d.data()||{})).filter(Boolean);draw()},lost);
+  db.collection('rounds').onSnapshot(s=>{fresh.r=!s.metadata.fromCache;if(!fresh.r&&!rounds)return;
+    rounds=s.docs.map(d=>{const r=d.data();return {id:d.id,from:N[r.from]?r.from:'s',to:N[r.to]?r.to:'j',amount:Math.round(+r.amount)||0,bills:Array.isArray(r.bills)?r.bills.map(String):[],date:String(r.date||''),at:+r.at||0}});draw()},lost);
+  db.doc('settings/main').onSnapshot(s=>{symbol=String(s.data()?.symbol||'').slice(0,4);draw()},()=>{});
+}
+/* ---- backup ---- */
+$('bcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(db.dump()));$('cdlg').close();toast('Backup copied')}catch{$('btext').value=db?JSON.stringify(db.dump()):'';$('btext').select()}};
+$('bload').onclick=()=>{const bad=m=>{$('berr').textContent=m;$('berr').hidden=false};let d;$('berr').hidden=true;
+  try{d=JSON.parse($('btext').value)}catch{return bad('That isn’t a Split bill backup. Paste the whole text.')}
+  if(!d||typeof d.bills!=='object'||typeof d.rounds!=='object')return bad('That isn’t a Split bill backup. Paste the whole text.');
+  try{db.load(d);$('btext').value='';$('cdlg').close();toast('Bills restored')}catch(x){bad(why(x))}};
+
+/* ---- home screen ---- */
+{const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+if(!app&&(ios||/android/i.test(navigator.userAgent))){$('hint').hidden=false;
+  $('hintt').textContent=ios?'In Safari, tap Share, then Add to Home Screen. Add your bills there, because ones added in the browser don’t carry over.':'In Chrome, open the menu, then tap Add to Home screen and Install.'}}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+start();
+}
+</script>
+</body>
+</html>
