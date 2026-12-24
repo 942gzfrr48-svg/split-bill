@@ -30,6 +30,7 @@ button:disabled{opacity:.45;cursor:default}
 .line{box-shadow:inset 0 0 0 2px var(--ink)}
 .wrap{max-width:920px;margin-inline:auto;padding-inline:max(20px,env(safe-area-inset-left,0px))}
 h2{font-size:22px;font-weight:800;line-height:1.1;margin:0}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dot{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;font-weight:800;font-size:17px}
 .jason{background:var(--j);color:#fff}.stephanie{background:var(--s);color:#17140a}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -115,6 +116,11 @@ details ul{padding-left:14px;border-left:2px solid var(--line);margin-bottom:10p
 .tab[aria-current] svg{stroke-width:2.6}
 #add{font-size:17px}
 [data-tab=bills] .onh,[data-tab=history] .onb{display:none!important}
+#went{margin-bottom:26px}#went h2{margin-bottom:6px}
+#bars button{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;padding:9px 0;border-radius:0;text-align:left}
+#bars i{grid-column:2/4;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+#bars i::before{content:"";display:block;height:100%;width:var(--w);border-radius:5px;background:var(--ink)}
+#bars button[aria-pressed=true] span{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
 #done h2{margin:26px 0 4px}
 #done summary>strong::after{content:"";display:inline-block;width:8px;height:8px;margin:0 3px 3px 12px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg)}
 #done details[open] summary>strong::after{transform:rotate(-135deg);margin-bottom:-1px}
@@ -127,7 +133,8 @@ details ul{padding-left:14px;border-left:2px solid var(--line);margin-bottom:10p
     <p class="none" id="noopen" hidden></p>
   </section>
   <section class="onh">
-    <label for="q" id="ql" hidden>Search history<input class="in" id="q" type="search" placeholder="Dinner, Jason, 18.90" autocomplete="off"></label>
+    <div id="went" hidden><h2>Where it went</h2><div id="bars"></div></div>
+    <label for="q" id="ql" hidden>Search history<input class="in" id="q" type="search" placeholder="Food, Jason, 18.90" autocomplete="off"></label>
     <div id="done"></div>
     <p class="none" id="nodone" hidden></p>
   </section>
@@ -159,6 +166,11 @@ fieldset{border:0;margin:0;padding:0}
 .seg label.jason:has(:checked){background:var(--j);color:#fff}
 .seg label.stephanie:has(:checked){background:var(--s);color:#17140a}
 .seg label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips label{position:relative;display:flex;align-items:center;gap:7px;min-height:46px;padding:0 14px 0 11px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--line);cursor:pointer}
+.chips input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.chips label:has(:checked){background:var(--btn);color:var(--btnink);box-shadow:none}
+.chips label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #means{background:var(--sun);border-radius:12px;padding:12px 14px;font-weight:600}
 #err,#serr{color:var(--bad);font-weight:600}
@@ -173,7 +185,8 @@ fieldset{border:0;margin:0;padding:0}
   <form id="form" novalidate autocomplete="off">
     <div class="fh"><h2 id="ft">Add a bill</h2><button type="button" data-close>Cancel</button></div>
     <label for="amount">Amount<input class="in" id="amount" inputmode="decimal" placeholder="0.00" maxlength="13"></label>
-    <label for="what">What was it for?<input class="in" id="what" maxlength="60" placeholder="Dinner, groceries, taxi"></label>
+    <fieldset><legend>What was it for?</legend><div class="chips" id="cats"></div></fieldset>
+    <label for="what">Note, if you want one<input class="in" id="what" maxlength="60" placeholder="Place or details"></label>
     <fieldset><legend>Who paid?</legend><div class="seg">
       <label class="jason"><input type="radio" name="payer" id="p-j" value="j">Jason</label>
       <label class="stephanie"><input type="radio" name="payer" id="p-s" value="s">Stephanie</label>
@@ -223,6 +236,14 @@ fieldset{border:0;margin:0;padding:0}
 <script>
 {
 const $=i=>document.getElementById(i), N={j:'Jason',s:'Stephanie'}, C={j:'jason',s:'stephanie'};
+const CAT={
+  food:['Food','M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5s1-6 3-6z'],
+  dessert:['Desserts','M7 11l5 10 5-10M6 11h12M7 11a5 5 0 1 1 10 0'],
+  parking:['Parking','M4 4h16v16H4zM10 16V8h3a2.5 2.5 0 0 1 0 5h-3'],
+  entrance:['Entrance fee','M3 7h18v3.5a1.5 1.5 0 0 0 0 3V17H3v-3.5a1.5 1.5 0 0 0 0-3zM14 7v2M14 11v2M14 15v2'],
+  other:['Other','M6 12h.01M12 12h.01M18 12h.01']};
+const icon=c=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"${c==='other'?' style="stroke-width:3.5"':''}><path d="${CAT[c][1]}"/></svg>`;
+const title=b=>b.what||(b.cat?CAT[b.cat][0]:'Bill');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let db=null, bills=null, rounds=null, fresh={b:false,r:false}, symbol='', editing=null, saving=false, toastT, late;
 
@@ -246,7 +267,7 @@ const day=s=>{const [y,m,d]=String(s).split('-').map(Number);if(!y||!m||!d)retur
 
 const clean=(id,d)=>{const amount=Math.round(+d.amount),shareJ=Math.round(+d.shareJ);
   if(!(amount>0)||!(shareJ>=0&&shareJ<=amount)||!N[d.payer])return null;
-  return {id,amount,shareJ,payer:d.payer,split:['half','j','s','custom'].includes(d.split)?d.split:'custom',what:String(d.what||''),date:String(d.date||''),at:+d.at||0}};
+  return {id,amount,shareJ,payer:d.payer,split:['half','j','s','custom'].includes(d.split)?d.split:'custom',what:String(d.what||''),cat:Object.hasOwn(CAT,d.cat)?d.cat:'',date:String(d.date||''),at:+d.at||0}};
 const closed=()=>new Set((rounds||[]).flatMap(r=>r.bills));
 const openBills=()=>{const c=closed();return (bills||[]).filter(b=>!c.has(b.id))};
 const byDate=(a,b)=>b.date.localeCompare(a.date)||b.at-a.at;
@@ -255,7 +276,7 @@ const byDate=(a,b)=>b.date.localeCompare(a.date)||b.at-a.at;
 const how=b=>b.split==='half'?'half each':b.split==='custom'?'custom split':'only for '+N[b.split];
 const owes=b=>{const v=b.payer==='j'?b.amount-b.shareJ:b.shareJ;return v?N[b.payer==='j'?'s':'j']+' owes '+fmt(v):'Nothing owed'};
 const cap=t=>t[0].toUpperCase()+t.slice(1);
-const inner=b=>`<span class="dot ${C[b.payer]}" aria-hidden="true">${N[b.payer][0]}</span><span><b>${esc(b.what||'Bill')}</b><small>${N[b.payer]} paid<br>${cap(how(b))}, ${esc(day(b.date))}</small></span><span><b>${esc(fmt(b.amount))}</b><small>${esc(owes(b))}</small></span>`;
+const inner=b=>`<span class="dot ${C[b.payer]}" ${b.cat?`role="img" aria-label="${CAT[b.cat][0]}">${icon(b.cat)}`:`aria-hidden="true">${N[b.payer][0]}`}</span><span><b>${esc(title(b))}</b><small>${N[b.payer]} paid<br>${cap(how(b))}, ${esc(day(b.date))}</small></span><span><b>${esc(fmt(b.amount))}</b><small>${esc(owes(b))}</small></span>`;
 
 function draw(){
   if(!bills||!rounds)return;
@@ -278,7 +299,7 @@ function draw(){
   }
   const f=document.activeElement?.id, open=new Set([...document.querySelectorAll('#done details[open]')].map(d=>d.id));
   $('tot').textContent=n?fmt(t.all):'';
-  $('open').innerHTML=list.map(b=>`<li><button type="button" class="row" id="b-${esc(b.id)}" data-bill="${esc(b.id)}" aria-label="Edit ${esc(b.what||'bill')}, ${esc(fmt(b.amount))}">${inner(b)}</button></li>`).join('');
+  $('open').innerHTML=list.map(b=>`<li><button type="button" class="row" id="b-${esc(b.id)}" data-bill="${esc(b.id)}" aria-label="Edit ${esc(title(b))}, ${esc(fmt(b.amount))}">${inner(b)}</button></li>`).join('');
   $('noopen').hidden=!!n;$('noopen').textContent=rounds.length?'Everything is settled. You’ll find past bills in History.':'Bills you add show up here. Tap one to change or delete it.';
   drawHistory(open);
   if(f&&document.activeElement===document.body)$(f)?.focus({preventScroll:true});
@@ -289,7 +310,11 @@ function drawHistory(open=new Set()){
   const big=fmt(t.all);$('hwho').textContent=k?'Shared so far':'No history yet';$('hsum').textContent=big;$('hsum').classList.toggle('long',big.length>7);
   $('hsub').textContent=k?`${all.length} settled ${all.length===1?'bill':'bills'} over ${k} ${k===1?'settlement':'settlements'}.`:'When you settle up, those bills move here.';
   $('hpic').hidden=!t.all;$('hcj').textContent=fmt(t.j);$('hcs').textContent=fmt(t.s);$('hpj').style.width=(t.all?t.j/t.all*100:0)+'%';
-  const hit=b=>[b.what||'Bill',N[b.payer],plain(b.amount),day(b.date)].join(' ').toLowerCase().includes(q);
+  const hit=b=>[title(b),CAT[b.cat||'other'][0],N[b.payer],plain(b.amount),day(b.date)].join(' ').toLowerCase().includes(q);
+  const sums=Object.keys(CAT).map(c=>[c,all.reduce((n,b)=>n+((b.cat||'other')===c?b.amount:0),0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+  const at=document.activeElement?.id;$('went').hidden=!sums.length;
+  $('bars').innerHTML=sums.map(([c,n])=>`<button type="button" id="w-${c}" data-cat="${CAT[c][0]}" aria-pressed="${q===CAT[c][0].toLowerCase()}">${icon(c)}<span>${CAT[c][0]}</span><b>${esc(fmt(n))}</b><i style="--w:${n/sums[0][1]*100}%"></i></button>`).join('');
+  if(at?.startsWith('w-'))$(at)?.focus({preventScroll:true});
   const list=[...rounds].sort((a,b)=>b.at-a.at).map(r=>({r,all:bills.filter(b=>r.bills.includes(b.id)).sort(byDate)})).map(x=>({...x,bs:q?x.all.filter(hit):x.all})).filter(x=>!q||x.bs.length);
   $('ql').hidden=!k;$('nodone').hidden=!!list.length||!k;$('nodone').textContent='No past bills match that search.';
   let month='',html='';
@@ -305,15 +330,16 @@ function toast(msg,label,fn){clearTimeout(toastT);$('tt').textContent=msg;$('tb'
 const why=e=>'That didn’t save. This phone’s storage is full or blocked.';
 
 /* ---- bill form ---- */
+$('cats').innerHTML=Object.keys(CAT).map(c=>`<label><input type="radio" name="cat" id="c-${c}" value="${c}">${icon(c)}${CAT[c][0]}</label>`).join('');
 const pick=n=>document.querySelector(`[name=${n}]:checked`)?.value;
 const choose=(n,v)=>{const e=document.querySelector(`[name=${n}][value="${v}"]`);if(e)e.checked=true};
 const F=['amount','what','shj','shs','date'];
-const readForm=()=>({...Object.fromEntries(F.map(i=>[i,$(i).value])),payer:pick('payer'),split:pick('split'),id:editing});
+const readForm=()=>({...Object.fromEntries(F.map(i=>[i,$(i).value])),payer:pick('payer'),split:pick('split'),cat:pick('cat'),id:editing});
 function openForm(b,raw){
   editing=raw?raw.id:b?.id||null;
   let last='j';try{last=localStorage.getItem('split-payer')||'j'}catch{}
-  const v=raw||(b?{amount:plain(b.amount).replace(/,/g,''),what:b.what,payer:b.payer,split:b.split,date:b.date,shj:plain(b.shareJ).replace(/,/g,''),shs:plain(b.amount-b.shareJ).replace(/,/g,'')}:{payer:last,split:'half',date:today()});
-  F.forEach(i=>$(i).value=v[i]||'');choose('payer',v.payer||'j');choose('split',v.split||'half');
+  const v=raw||(b?{amount:plain(b.amount).replace(/,/g,''),what:b.what,cat:b.cat,payer:b.payer,split:b.split,date:b.date,shj:plain(b.shareJ).replace(/,/g,''),shs:plain(b.amount-b.shareJ).replace(/,/g,'')}:{payer:last,split:'half',date:today()});
+  F.forEach(i=>$(i).value=v[i]||'');document.querySelectorAll('[name=cat]').forEach(e=>e.checked=e.value===v.cat);choose('payer',v.payer||'j');choose('split',v.split||'half');
   $('ft').textContent=editing?'Edit bill':'Add a bill';$('save').textContent=editing?'Save changes':'Save bill';$('del').hidden=!editing;$('err').hidden=true;
   explain();if(!$('dlg').open)$('dlg').showModal();
   if(!editing)$('amount').focus();
@@ -340,7 +366,7 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();if(saving)retur
   if(!db)return fail('Bills can’t be saved right now.');
   if(editing&&closed().has(editing))return fail('This bill has just been settled. Reopen it first to change it.');
   const old=bills?.find(b=>b.id===editing);
-  const data={amount,payer,split,shareJ:jasonShare(amount,payer,split,sj),what:$('what').value.trim(),date:$('date').value||today(),at:old?.at||Date.now()};
+  const data={amount,payer,split,shareJ:jasonShare(amount,payer,split,sj),what:$('what').value.trim(),cat:pick('cat')||'other',date:$('date').value||today(),at:old?.at||Date.now()};
   saving=true;$('save').disabled=true;
   try{const c=db.collection('bills');await (editing?c.doc(editing):c.doc()).set(data);
     try{localStorage.setItem('split-payer',payer)}catch{}
@@ -374,11 +400,12 @@ $('sform').addEventListener('submit',async e=>{e.preventDefault();if(saving||!pe
 
 /* ---- the rest ---- */
 $('copy').onclick=async()=>{const l=openBills().sort(byDate),t=tally(l);
-  const s=[t.net?`${N[t.from]} pays ${N[t.to]} ${fmt(t.owe)}`:'All square, nobody owes anything','',...l.map(b=>`${b.what||'Bill'}, ${day(b.date)}: ${fmt(b.amount)} paid by ${N[b.payer]} (${how(b)})`),`Total: ${fmt(t.all)}`].join('\n');
+  const s=[t.net?`${N[t.from]} pays ${N[t.to]} ${fmt(t.owe)}`:'All square, nobody owes anything','',...l.map(b=>`${title(b)}, ${day(b.date)}: ${fmt(b.amount)} paid by ${N[b.payer]} (${how(b)})`),`Total: ${fmt(t.all)}`].join('\n');
   try{await navigator.clipboard.writeText(s);toast('Summary copied')}catch{toast('Copying is blocked here')}};
 $('add').onclick=()=>openForm();
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 $('q').addEventListener('input',()=>drawHistory());
+$('bars').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('q').value=b.getAttribute('aria-pressed')==='true'?'':b.dataset.cat;drawHistory()});
 $('open').addEventListener('click',e=>{const b=bills.find(x=>x.id===e.target.closest('[data-bill]')?.dataset.bill);if(b)openForm(b)});
 $('done').addEventListener('click',async e=>{const id=e.target.closest('[data-reopen]')?.dataset.reopen,r=rounds.find(x=>x.id===id);if(!r)return;
   const ref=db.doc('rounds/'+id),{id:_,...data}=r;

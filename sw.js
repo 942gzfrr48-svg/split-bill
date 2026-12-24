@@ -1,5 +1,5 @@
 // Opens the newest page when online, and the saved copy when offline.
-const CACHE = 'split-bill-v3';
+const CACHE = 'split-bill-v4';
 const FILES = ['./', 'figtree.woff2', 'manifest.webmanifest', 'icon-180.png?v=2', 'icon-192.png?v=2', 'icon-512.png?v=2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
