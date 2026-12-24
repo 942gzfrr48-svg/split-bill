@@ -227,7 +227,7 @@ fieldset{border:0;margin:0;padding:0}
     <button type="button" class="line" id="bcopy">Copy backup</button>
     <label for="btext">Paste a backup<textarea class="in" id="btext" rows="2" spellcheck="false"></textarea></label>
     <p id="berr" role="alert" hidden></p>
-    <button type="button" class="line" id="bload">Restore bills</button></div>
+    <button type="button" class="line" id="bload">Restore bills</button><p>Version 5</p></div>
   </form>
 </dialog>
 
@@ -454,7 +454,14 @@ $('bload').onclick=()=>{const bad=m=>{$('berr').textContent=m;$('berr').hidden=f
 {const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 if(!app&&(ios||/android/i.test(navigator.userAgent))){$('hint').hidden=false;
   $('hintt').textContent=ios?'In Safari, tap Share, then Add to Home Screen. Add your bills there, because ones added in the browser don’t carry over.':'In Chrome, open the menu, then tap Add to Home screen and Install.'}}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ---- updates: look for one on open and each time the app comes back, then refresh when no form is open ---- */
+if('serviceWorker' in navigator){
+  const sw=navigator.serviceWorker;let had=!!sw.controller,due=false;
+  const refresh=()=>{if(due&&!document.querySelector('dialog[open]')){due=false;location.reload()}};
+  sw.addEventListener('controllerchange',()=>{if(had){due=true;refresh()}had=true});
+  document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>setTimeout(refresh,300)));
+  sw.register('sw.js',{updateViaCache:'none'}).then(g=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.update().catch(()=>{})})).catch(()=>{});
+}
 start();
 }
 </script>
