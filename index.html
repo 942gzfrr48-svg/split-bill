@@ -35,7 +35,7 @@ h2{font-size:22px;font-weight:800;line-height:1.1;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body data-tab="bills">
 
 <style>
 .top{background:var(--sun);padding-top:env(safe-area-inset-top,0px)}
@@ -43,8 +43,8 @@ h2{font-size:22px;font-weight:800;line-height:1.1;margin:0}
 .bar0 button{padding-inline:12px;margin-right:-12px}
 .say{padding-block:clamp(14px,4vw,34px) 22px}
 h1{margin:0;font-weight:800;font-size:clamp(25px,6vw,38px);line-height:1.1}
-#sum{display:block;font-weight:900;font-size:clamp(68px,21vw,136px);line-height:.98;letter-spacing:-.035em;margin:4px 0 0 -.04em;overflow-wrap:anywhere}
-#sum.long{font-size:clamp(44px,12vw,96px)}
+.sum{display:block;font-weight:900;font-size:clamp(68px,21vw,136px);line-height:.98;letter-spacing:-.035em;margin:4px 0 0 -.04em;overflow-wrap:anywhere}
+.sum.long{font-size:clamp(44px,12vw,96px)}
 #sub{margin:8px 0 18px;max-width:46ch}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 .cap{display:flex;justify-content:space-between;gap:16px;padding-block:8px;line-height:1.25}
@@ -52,7 +52,8 @@ h1{margin:0;font-weight:800;font-size:clamp(25px,6vw,38px);line-height:1.1}
 .cap b{display:block;font-weight:800;font-size:20px}
 .pic{position:relative;height:clamp(92px,20vw,150px);background:var(--s);overflow:hidden}
 .pic i{position:absolute;inset-block:0;transition:left .35s,width .35s}
-#pj{left:0;background:var(--j)}
+.pic.slim{height:36px}
+#pj,#hpj{left:0;background:var(--j)}
 #gap{display:grid;place-items:center}
 #gap b{font-style:normal;font-weight:800;font-size:18px;background:#17140a;color:#fff;border-radius:8px;padding:3px 9px}
 #mark{width:4px;margin-left:-2px;background:#17140a}
@@ -62,14 +63,23 @@ h1{margin:0;font-weight:800;font-size:clamp(25px,6vw,38px);line-height:1.1}
 <header class="top">
   <div class="wrap">
     <div class="bar0"><span>Split bill</span><button id="cur" type="button">Settings</button></div>
-    <div class="say" aria-live="polite">
+    <div class="say onb" aria-live="polite">
       <h1 id="who">Loading your bills</h1>
-      <strong id="sum">&nbsp;</strong>
+      <strong id="sum" class="sum">&nbsp;</strong>
       <p id="sub">One moment.</p>
       <div class="acts"><button id="settle" class="main" type="button" disabled>Settle up</button><button id="copy" class="line" type="button" disabled>Copy summary</button></div>
     </div>
+    <div class="say onh">
+      <h1 id="hwho"></h1>
+      <strong id="hsum" class="sum"></strong>
+      <p id="hsub"></p>
+    </div>
   </div>
-  <div id="picture" hidden>
+  <div id="hpic" class="onh" hidden>
+    <div class="wrap cap"><div>Jason paid<b id="hcj"></b></div><div>Stephanie paid<b id="hcs"></b></div></div>
+    <div class="pic slim" aria-hidden="true"><i id="hpj"></i></div>
+  </div>
+  <div id="picture" class="onb" hidden>
     <div class="wrap cap"><div>Jason paid<b id="cj"></b></div><div>Stephanie paid<b id="cs"></b></div></div>
     <div class="pic" id="pic" role="img"><i id="pj"></i><i id="gap"><b id="gapt"></b></i><i id="mark"></i></div>
     <div class="wrap cap under"><div>Jason’s share<b id="hj"></b></div><div>Stephanie’s share<b id="hs"></b></div></div>
@@ -96,22 +106,37 @@ summary small{color:var(--soft);font-size:14px}
 summary>strong{font-size:17px}
 details[open]{padding-bottom:14px}
 details ul{padding-left:14px;border-left:2px solid var(--line);margin-bottom:10px}
-.add{position:fixed;inset:auto 0 0;padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 35%);pointer-events:none;z-index:2}
-.add button{pointer-events:auto;display:block;width:100%;max-width:440px;margin:auto;min-height:56px;font-size:18px;border-radius:16px}
+.tabs{position:fixed;inset:auto 0 0;z-index:2;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs div{display:grid;grid-template-columns:1fr minmax(0,1.5fr) 1fr;gap:8px;align-items:center;max-width:560px;margin:auto;padding:9px 12px}
+.tabs button{min-height:54px;padding:0 6px;border-radius:16px}
+.tab{display:grid;justify-items:center;align-content:center;gap:2px;font-size:14px;color:var(--soft)}
+.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current]{color:var(--ink);font-weight:800}
+.tab[aria-current] svg{stroke-width:2.6}
+#add{font-size:17px}
+[data-tab=bills] .onh,[data-tab=history] .onb{display:none!important}
+#done h2{margin:26px 0 4px}
+#done summary>strong::after{content:"";display:inline-block;width:8px;height:8px;margin:0 3px 3px 12px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg)}
+#done details[open] summary>strong::after{transform:rotate(-135deg);margin-bottom:-1px}
 </style>
 <main class="wrap">
-  <section id="hint" hidden><h2>Put it on your home screen first</h2><p id="hintt"></p></section>
-  <section>
+  <section id="hint" class="onb" hidden><h2>Put it on your home screen first</h2><p id="hintt"></p></section>
+  <section class="onb">
     <div class="head"><h2>Open bills</h2><span id="tot"></span></div>
     <ul id="open"></ul>
     <p class="none" id="noopen" hidden></p>
   </section>
-  <section id="past" hidden>
-    <div class="head"><h2>Settled</h2></div>
-    <ul id="done"></ul>
+  <section class="onh">
+    <label for="q" id="ql" hidden>Search history<input class="in" id="q" type="search" placeholder="Dinner, Jason, 18.90" autocomplete="off"></label>
+    <div id="done"></div>
+    <p class="none" id="nodone" hidden></p>
   </section>
 </main>
-<div class="add"><button id="add" class="main" type="button" disabled>Add a bill</button></div>
+<nav class="tabs" aria-label="Main"><div>
+  <button type="button" class="tab" id="t-bills" data-go="bills" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l2.3 1.6L9.7 3 12 4.6 14.3 3l2.4 1.6L19 3v18l-2.3-1.6L14.3 21 12 19.4 9.7 21l-2.4-1.6L5 21zM9 10h6M9 14h6"/></svg>Bills</button>
+  <button id="add" class="main" type="button" disabled>Add a bill</button>
+  <button type="button" class="tab" id="t-history" data-go="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.4l3 1.8"/></svg>History</button>
+</div></nav>
 
 <style>
 dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:100%;max-width:480px;border-radius:22px;max-height:94dvh;overflow:auto}
@@ -254,12 +279,27 @@ function draw(){
   const f=document.activeElement?.id, open=new Set([...document.querySelectorAll('#done details[open]')].map(d=>d.id));
   $('tot').textContent=n?fmt(t.all):'';
   $('open').innerHTML=list.map(b=>`<li><button type="button" class="row" id="b-${esc(b.id)}" data-bill="${esc(b.id)}" aria-label="Edit ${esc(b.what||'bill')}, ${esc(fmt(b.amount))}">${inner(b)}</button></li>`).join('');
-  $('noopen').hidden=!!n;$('noopen').textContent=rounds.length?'Everything is settled. New bills start a fresh count.':'Bills you add show up here. Tap one to change or delete it.';
-  $('past').hidden=!rounds.length;
-  $('done').innerHTML=[...rounds].sort((a,b)=>b.at-a.at).map(r=>{const bs=bills.filter(b=>r.bills.includes(b.id)).sort(byDate);
-    return `<li><details id="r-${esc(r.id)}"${open.has('r-'+r.id)?' open':''}><summary><span><b>${r.amount?`${N[r.from]} paid ${N[r.to]}`:'All square'}</b><small>${esc(day(r.date))}, ${bs.length} ${bs.length===1?'bill':'bills'}. Tap to see</small></span><strong>${esc(fmt(r.amount))}</strong></summary><ul>${bs.map(b=>`<li><div class="row">${inner(b)}</div></li>`).join('')}</ul><button type="button" class="line" data-reopen="${esc(r.id)}">Reopen these bills</button></details></li>`}).join('');
+  $('noopen').hidden=!!n;$('noopen').textContent=rounds.length?'Everything is settled. You’ll find past bills in History.':'Bills you add show up here. Tap one to change or delete it.';
+  drawHistory(open);
   if(f&&document.activeElement===document.body)$(f)?.focus({preventScroll:true});
 }
+function drawHistory(open=new Set()){
+  if(!bills||!rounds)return;
+  const q=$('q').value.trim().toLowerCase(),done=closed(),all=bills.filter(b=>done.has(b.id)),t=tally(all),k=rounds.length;
+  const big=fmt(t.all);$('hwho').textContent=k?'Shared so far':'No history yet';$('hsum').textContent=big;$('hsum').classList.toggle('long',big.length>7);
+  $('hsub').textContent=k?`${all.length} settled ${all.length===1?'bill':'bills'} over ${k} ${k===1?'settlement':'settlements'}.`:'When you settle up, those bills move here.';
+  $('hpic').hidden=!t.all;$('hcj').textContent=fmt(t.j);$('hcs').textContent=fmt(t.s);$('hpj').style.width=(t.all?t.j/t.all*100:0)+'%';
+  const hit=b=>[b.what||'Bill',N[b.payer],plain(b.amount),day(b.date)].join(' ').toLowerCase().includes(q);
+  const list=[...rounds].sort((a,b)=>b.at-a.at).map(r=>({r,all:bills.filter(b=>r.bills.includes(b.id)).sort(byDate)})).map(x=>({...x,bs:q?x.all.filter(hit):x.all})).filter(x=>!q||x.bs.length);
+  $('ql').hidden=!k;$('nodone').hidden=!!list.length||!k;$('nodone').textContent='No past bills match that search.';
+  let month='',html='';
+  for(const {r,all,bs} of list){
+    const [y,m]=r.date.split('-').map(Number),name=y&&m?new Date(y,m-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'Earlier';
+    if(name!==month){html+=(month?'</ul>':'')+`<h2>${esc(name)}</h2><ul>`;month=name}
+    html+=`<li><details id="r-${esc(r.id)}"${q||open.has('r-'+r.id)?' open':''}><summary><span><b>${r.amount?`${N[r.from]} paid ${N[r.to]}`:'All square'}</b><small>${esc(day(r.date))}, ${q?bs.length+' of ':''}${all.length} ${all.length===1?'bill':'bills'}</small></span><strong>${esc(fmt(r.amount))}</strong></summary><ul>${bs.map(b=>`<li><div class="row">${inner(b)}</div></li>`).join('')}</ul><button type="button" class="line" data-reopen="${esc(r.id)}">Reopen these bills</button></details></li>`}
+  $('done').innerHTML=html+(month?'</ul>':'');
+}
+function go(tab){document.body.dataset.tab=tab;document.querySelectorAll('[data-go]').forEach(b=>b.dataset.go===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
 function stuck(title,msg){$('who').textContent=title;$('sum').innerHTML='&nbsp;';$('sub').textContent=msg}
 function toast(msg,label,fn){clearTimeout(toastT);$('tt').textContent=msg;$('tb').hidden=!label;$('tb').textContent=label||'';$('tb').onclick=()=>{$('toast').hidden=true;fn?.()};$('toast').hidden=false;toastT=setTimeout(()=>$('toast').hidden=true,7000)}
 const why=e=>'That didn’t save. This phone’s storage is full or blocked.';
@@ -304,7 +344,7 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();if(saving)retur
   saving=true;$('save').disabled=true;
   try{const c=db.collection('bills');await (editing?c.doc(editing):c.doc()).set(data);
     try{localStorage.setItem('split-payer',payer)}catch{}
-    $('dlg').close();toast(old?'Bill updated':'Bill added');
+    $('dlg').close();go('bills');toast(old?'Bill updated':'Bill added');
   }catch(x){fail(why(x))}
   saving=false;$('save').disabled=false});
 $('del').onclick=async()=>{const b=bills?.find(x=>x.id===editing);if(!b||saving)return;
@@ -337,6 +377,8 @@ $('copy').onclick=async()=>{const l=openBills().sort(byDate),t=tally(l);
   const s=[t.net?`${N[t.from]} pays ${N[t.to]} ${fmt(t.owe)}`:'All square, nobody owes anything','',...l.map(b=>`${b.what||'Bill'}, ${day(b.date)}: ${fmt(b.amount)} paid by ${N[b.payer]} (${how(b)})`),`Total: ${fmt(t.all)}`].join('\n');
   try{await navigator.clipboard.writeText(s);toast('Summary copied')}catch{toast('Copying is blocked here')}};
 $('add').onclick=()=>openForm();
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('q').addEventListener('input',()=>drawHistory());
 $('open').addEventListener('click',e=>{const b=bills.find(x=>x.id===e.target.closest('[data-bill]')?.dataset.bill);if(b)openForm(b)});
 $('done').addEventListener('click',async e=>{const id=e.target.closest('[data-reopen]')?.dataset.reopen,r=rounds.find(x=>x.id===id);if(!r)return;
   const ref=db.doc('rounds/'+id),{id:_,...data}=r;
